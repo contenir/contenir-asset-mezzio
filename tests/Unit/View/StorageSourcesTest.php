@@ -6,8 +6,11 @@ namespace Contenir\Asset\Mezzio\Tests\Unit\View;
 
 use Contenir\Asset\Mezzio\Service\AssetUrlBuilder;
 use Contenir\Asset\Mezzio\Service\ProfileProviderService;
+use Contenir\Asset\Mezzio\Service\SourceSizeProvider;
 use Contenir\Asset\Mezzio\Tests\TestAsset\Log\RecordingLogger;
 use Contenir\Asset\Mezzio\View\StorageSources;
+use Contenir\Storage\ImageMeta;
+use Contenir\Storage\StorageInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -42,6 +45,33 @@ final class StorageSourcesTest extends TestCase
             '<source type="image/avif" data-lazysrc-srcset="/a/_variant/tile-320/photo.avif 320w" sizes="100vw">'
                 . '<source type="image/webp" data-lazysrc-srcset="/a/_variant/tile-320/photo.webp 320w" sizes="100vw">',
             $this->helper()('/a/photo.jpg', profile: 'tile', lazy: true),
+        );
+    }
+
+    #[Test]
+    public function leavesOutRungsTooLargeForTheSourceInEveryFormat(): void
+    {
+        $storage = $this->createStub(StorageInterface::class);
+        $storage->method('imageMeta')->willReturn(new ImageMeta(200, 150, 'image/jpeg'));
+        $helper = new StorageSources(
+            new ProfileProviderService([
+                'tile' => [
+                    'sizes'    => '100vw',
+                    'formats'  => ['avif', 'webp'],
+                    'variants' => [
+                        'tile-320' => ['width' => 320, 'height' => 240, 'fit' => 'cover'],
+                        'tile-640' => ['width' => 640, 'height' => 480, 'fit' => 'cover'],
+                    ],
+                ],
+            ]),
+            new AssetUrlBuilder(''),
+            sourceSizes: new SourceSizeProvider($storage),
+        );
+
+        static::assertSame(
+            '<source type="image/avif" srcset="/a/_variant/tile-320/photo.avif 200w" sizes="100vw">'
+                . '<source type="image/webp" srcset="/a/_variant/tile-320/photo.webp 200w" sizes="100vw">',
+            $helper('/a/photo.jpg', profile: 'tile'),
         );
     }
 

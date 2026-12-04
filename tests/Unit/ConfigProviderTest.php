@@ -20,9 +20,11 @@ use Contenir\Asset\Mezzio\Service\Factory\AssetUrlBuilderFactory;
 use Contenir\Asset\Mezzio\Service\Factory\ImageResizerFactory;
 use Contenir\Asset\Mezzio\Service\Factory\OnDemandVariantResolverFactory;
 use Contenir\Asset\Mezzio\Service\Factory\ProfileProviderServiceFactory;
+use Contenir\Asset\Mezzio\Service\Factory\SourceSizeProviderFactory;
 use Contenir\Asset\Mezzio\Service\Factory\VariantGeneratorFactory;
 use Contenir\Asset\Mezzio\Service\OnDemandVariantResolver;
 use Contenir\Asset\Mezzio\Service\ProfileProviderService;
+use Contenir\Asset\Mezzio\Service\SourceSizeProvider;
 use Contenir\Asset\Mezzio\Service\VariantGenerator;
 use Contenir\Asset\Mezzio\View\Factory\SiteAssetsFactory;
 use Contenir\Asset\Mezzio\View\Factory\StorageSizesFactory;
@@ -74,6 +76,7 @@ final class ConfigProviderTest extends TestCase
                     AssetUrlBuilder::class             => AssetUrlBuilderFactory::class,
                     OnDemandVariantResolver::class     => OnDemandVariantResolverFactory::class,
                     ProfileProviderService::class      => ProfileProviderServiceFactory::class,
+                    SourceSizeProvider::class          => SourceSizeProviderFactory::class,
                     VariantGenerator::class            => VariantGeneratorFactory::class,
                     StorageSizes::class                => StorageSizesFactory::class,
                     StorageSources::class              => StorageSourcesFactory::class,

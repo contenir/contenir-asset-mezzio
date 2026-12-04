@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Contenir\Asset\Mezzio\Service;
 
+use Contenir\Storage\ImageMeta;
 use Contenir\Storage\Variant;
 
 use function array_map;
@@ -13,6 +14,7 @@ use function explode;
 use function implode;
 use function ltrim;
 use function preg_replace;
+use function rawurlencode;
 use function rtrim;
 use function sprintf;
 use function str_starts_with;
@@ -59,16 +61,19 @@ final class AssetUrlBuilder
     }
 
     /**
+     * With the source's size, rungs too large for it are left out, see
+     * {@see SrcsetLadder}; without it every rung is listed as declared.
+     *
      * @param list<Variant> $variants
      */
-    public function srcset(string $path, array $variants, ?string $format = null): string
+    public function srcset(string $path, array $variants, ?string $format = null, ?ImageMeta $source = null): string
     {
-        $entries = [];
-        foreach ($variants as $variant) {
-            $entries[] = "{$this->variantUrl($path, $variant->name, $format)} {$variant->width}w";
+        $candidates = [];
+        foreach (SrcsetLadder::candidates($variants, $source) as [$name, $width]) {
+            $candidates[] = "{$this->variantUrl($path, $name, $format)} {$width}w";
         }
 
-        return implode(', ', $entries);
+        return implode(', ', $candidates);
     }
 
     public function variantUrl(string $path, string $name, ?string $format = null): string

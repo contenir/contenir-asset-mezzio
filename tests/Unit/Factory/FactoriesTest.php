@@ -17,8 +17,10 @@ use Contenir\Asset\Mezzio\Service\Factory\AssetUrlBuilderFactory;
 use Contenir\Asset\Mezzio\Service\Factory\ImageResizerFactory;
 use Contenir\Asset\Mezzio\Service\Factory\OnDemandVariantResolverFactory;
 use Contenir\Asset\Mezzio\Service\Factory\ProfileProviderServiceFactory;
+use Contenir\Asset\Mezzio\Service\Factory\SourceSizeProviderFactory;
 use Contenir\Asset\Mezzio\Service\OnDemandVariantResolver;
 use Contenir\Asset\Mezzio\Service\ProfileProviderService;
+use Contenir\Asset\Mezzio\Service\SourceSizeProvider;
 use Contenir\Asset\Mezzio\Service\VariantGenerator;
 use Contenir\Asset\Mezzio\Tests\TestAsset\Container\InMemoryContainer;
 use Contenir\Asset\Mezzio\Tests\TestAsset\Log\RecordingLogger;
@@ -32,6 +34,7 @@ use Contenir\Asset\Mezzio\View\StorageSrcSet;
 use Contenir\Asset\Mezzio\View\StorageUrl;
 use Contenir\Storage\Image\ImageResizerInterface;
 use Contenir\Storage\Image\StubImageResizer;
+use Contenir\Storage\StorageInterface;
 use Contenir\Storage\StorageManager;
 use Laminas\Diactoros\ResponseFactory;
 use Laminas\Diactoros\ServerRequest;
@@ -158,6 +161,7 @@ final class FactoriesTest extends TestCase
         $container = $this->services();
 
         static::assertInstanceOf(AnimatedSourceCheck::class, (new AnimatedSourceCheckFactory())($container));
+        static::assertInstanceOf(SourceSizeProvider::class, (new SourceSizeProviderFactory())($container));
         static::assertInstanceOf(VariantsCommand::class, (new VariantsCommandFactory())($container));
         static::assertInstanceOf(AssetVariantHandler::class, (new AssetVariantHandlerFactory())($container));
         static::assertInstanceOf(
@@ -205,13 +209,16 @@ final class FactoriesTest extends TestCase
     private function services(array $overrides = []): InMemoryContainer
     {
         $profiles = new ProfileProviderService(['thumb' => ['width' => 10]]);
+        $storage  = $this->createStub(StorageInterface::class);
         $manager  = new StorageManager();
+        $manager->register('local', $storage, isPrimary: true);
 
         return new InMemoryContainer([
             'config'                        => ['storage' => ['backend' => ['local' => ['generate_secret' => 's']]]],
             ProfileProviderService::class   => $profiles,
             AssetUrlBuilder::class          => new AssetUrlBuilder(''),
             AnimatedSourceCheck::class      => new AnimatedSourceCheck(new AssetUrlBuilder(''), '/var/www'),
+            SourceSizeProvider::class       => new SourceSizeProvider($storage),
             StorageManager::class           => $manager,
             OnDemandVariantResolver::class  => new OnDemandVariantResolver($manager),
             VariantGenerator::class         => new VariantGenerator(new StubImageResizer(), $profiles, '/var/www'),
