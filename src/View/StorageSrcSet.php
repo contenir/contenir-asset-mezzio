@@ -7,6 +7,7 @@ namespace Contenir\Asset\Mezzio\View;
 use Contenir\Asset\Mezzio\Service\AnimatedSourceCheck;
 use Contenir\Asset\Mezzio\Service\AssetUrlBuilder;
 use Contenir\Asset\Mezzio\Service\ProfileProviderService;
+use Contenir\Asset\Mezzio\Service\SourceSizeProvider;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -32,6 +33,7 @@ final readonly class StorageSrcSet
         private AssetUrlBuilder $urls,
         private LoggerInterface $logger = new NullLogger(),
         private ?AnimatedSourceCheck $animation = null,
+        private ?SourceSizeProvider $sourceSizes = null,
     ) {}
 
     public function __invoke(?string $path, string $profile): string
@@ -50,6 +52,6 @@ final readonly class StorageSrcSet
             return '';
         }
 
-        return $this->urls->srcset($path, $definition->variants);
+        return $this->urls->srcset($path, $definition->variants, source: $this->sourceSizes?->size($path));
     }
 }

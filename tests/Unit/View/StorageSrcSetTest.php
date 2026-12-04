@@ -6,8 +6,12 @@ namespace Contenir\Asset\Mezzio\Tests\Unit\View;
 
 use Contenir\Asset\Mezzio\Service\AssetUrlBuilder;
 use Contenir\Asset\Mezzio\Service\ProfileProviderService;
+use Contenir\Asset\Mezzio\Service\SourceSizeProvider;
 use Contenir\Asset\Mezzio\Tests\TestAsset\Log\RecordingLogger;
 use Contenir\Asset\Mezzio\View\StorageSrcSet;
+use Contenir\Storage\Exception\NotFoundException;
+use Contenir\Storage\ImageMeta;
+use Contenir\Storage\StorageInterface;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\TestCase;
@@ -16,6 +20,30 @@ use Psr\Log\LogLevel;
 #[Group('unit')]
 final class StorageSrcSetTest extends TestCase
 {
+    #[Test]
+    public function keepsEveryRungWhenTheSourceSizeIsUnreadable(): void
+    {
+        $storage = $this->createStub(StorageInterface::class);
+        $storage->method('imageMeta')->willThrowException(NotFoundException::forPath('a/photo.jpg'));
+
+        static::assertSame(
+            '/a/_variant/tile-320/photo.jpg 320w, /a/_variant/tile-640/photo.jpg 640w',
+            $this->helper(sizes: new SourceSizeProvider($storage))('/a/photo.jpg', profile: 'tile'),
+        );
+    }
+
+    #[Test]
+    public function leavesOutRungsTooLargeForTheSource(): void
+    {
+        $storage = $this->createStub(StorageInterface::class);
+        $storage->method('imageMeta')->willReturn(new ImageMeta(500, 400, 'image/jpeg'));
+
+        static::assertSame(
+            '/a/_variant/tile-320/photo.jpg 320w, /a/_variant/tile-640/photo.jpg 500w',
+            $this->helper(sizes: new SourceSizeProvider($storage))('/a/photo.jpg', profile: 'tile'),
+        );
+    }
+
     #[Test]
     public function rendersSrcsetOverProfileVariants(): void
     {
@@ -61,7 +89,7 @@ final class StorageSrcSetTest extends TestCase
         );
     }
 
-    private function helper(?RecordingLogger $logger = null): StorageSrcSet
+    private function helper(?RecordingLogger $logger = null, ?SourceSizeProvider $sizes = null): StorageSrcSet
     {
         $profiles = new ProfileProviderService([
             'tile' => [
@@ -72,6 +100,11 @@ final class StorageSrcSetTest extends TestCase
             ],
         ]);
 
-        return new StorageSrcSet($profiles, new AssetUrlBuilder(''), $logger ?? new RecordingLogger());
+        return new StorageSrcSet(
+            $profiles,
+            new AssetUrlBuilder(''),
+            $logger ?? new RecordingLogger(),
+            sourceSizes: $sizes,
+        );
     }
 }

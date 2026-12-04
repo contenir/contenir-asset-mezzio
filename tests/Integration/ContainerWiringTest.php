@@ -9,8 +9,10 @@ use Contenir\Asset\Mezzio\Handler\AssetVariantGenerateHandler;
 use Contenir\Asset\Mezzio\Handler\AssetVariantHandler;
 use Contenir\Asset\Mezzio\Tests\Trait\MezzioContainerTrait;
 use Contenir\Asset\Mezzio\View\StorageUrl;
+use Contenir\Storage\Exception\NotFoundException;
 use Contenir\Storage\Image\ImageResizer;
 use Contenir\Storage\Image\ImageResizerInterface;
+use Contenir\Storage\StorageInterface;
 use Contenir\Storage\StorageManager;
 use Laminas\ServiceManager\ServiceManager;
 use Laminas\View\HelperPluginManager;
@@ -100,8 +102,22 @@ final class ContainerWiringTest extends TestCase
                 'variants' => ['card' => ['dimensions' => ['320x'], 'sizes' => '100vw', 'formats' => ['webp']]],
             ],
             'dependencies' => [
-                'services' => [StorageManager::class => new StorageManager()],
+                'services' => [StorageManager::class => $this->managerWithAnUnreadableBackend()],
             ],
         ]);
+    }
+
+    /**
+     * A backend that cannot read any image's size, so the view helpers keep
+     * their whole ladders.
+     */
+    private function managerWithAnUnreadableBackend(): StorageManager
+    {
+        $storage = $this->createStub(StorageInterface::class);
+        $storage->method('imageMeta')->willThrowException(NotFoundException::forPath('a'));
+        $manager = new StorageManager();
+        $manager->register('local', $storage, isPrimary: true);
+
+        return $manager;
     }
 }

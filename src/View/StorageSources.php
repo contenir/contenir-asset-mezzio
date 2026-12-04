@@ -7,6 +7,7 @@ namespace Contenir\Asset\Mezzio\View;
 use Contenir\Asset\Mezzio\Service\AnimatedSourceCheck;
 use Contenir\Asset\Mezzio\Service\AssetUrlBuilder;
 use Contenir\Asset\Mezzio\Service\ProfileProviderService;
+use Contenir\Asset\Mezzio\Service\SourceSizeProvider;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 
@@ -53,6 +54,7 @@ final readonly class StorageSources
         private AssetUrlBuilder $urls,
         private LoggerInterface $logger = new NullLogger(),
         private ?AnimatedSourceCheck $animation = null,
+        private ?SourceSizeProvider $sourceSizes = null,
     ) {}
 
     /**
@@ -80,13 +82,14 @@ final readonly class StorageSources
         $sizes      ??= $definition->sizes;
         $sizesAttr  = '' === $sizes ? '' : sprintf(' sizes="%s"', htmlspecialchars($sizes, ENT_QUOTES | ENT_HTML5));
 
+        $source = $this->sourceSizes?->size($path);
         $output = '';
         foreach ($definition->formats as $format) {
             $output .= sprintf(
                 '<source type="image/%s" %s="%s"%s>',
                 $format,
                 $srcsetAttr,
-                $this->urls->srcset($path, $definition->variants, $format),
+                $this->urls->srcset($path, $definition->variants, $format, $source),
                 $sizesAttr,
             );
         }

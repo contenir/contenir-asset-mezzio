@@ -56,6 +56,7 @@ final readonly class ConfigProvider
                 Service\AssetUrlBuilder::class             => Service\Factory\AssetUrlBuilderFactory::class,
                 Service\OnDemandVariantResolver::class     => Service\Factory\OnDemandVariantResolverFactory::class,
                 Service\ProfileProviderService::class      => Service\Factory\ProfileProviderServiceFactory::class,
+                Service\SourceSizeProvider::class          => Service\Factory\SourceSizeProviderFactory::class,
                 Service\VariantGenerator::class            => Service\Factory\VariantGeneratorFactory::class,
                 View\StorageSizes::class                   => View\Factory\StorageSizesFactory::class,
                 View\StorageSources::class                 => View\Factory\StorageSourcesFactory::class,

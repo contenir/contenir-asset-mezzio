@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project
 adheres to [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- `storageSrcSet()` and `storageSources()` leave out ladder rungs too large for the source, so a srcset no longer
+  offers candidates the source cannot fill. A `contain` box is too large when it exceeds the source on every side it
+  sets; a `cover` or `fill` box when it exceeds it on either. The first oversized rung stays, described at the source
+  width, so a source between two rungs keeps its full resolution, and a ladder of oversized rungs still yields one
+  candidate. A `contain` rung is described by the width it really produces.
+- `Service\SourceSizeProvider` reads the source size through `imageMeta()`, once per path per request. When the size
+  cannot be read, every rung is kept.
+- `AssetUrlBuilder::srcset()` takes an optional `ImageMeta` source size, and `StorageSrcSet` and `StorageSources` an
+  optional trailing `SourceSizeProvider`. Existing calls are unchanged.
+
 ## [2.3.2] - 2026-10-31
 
 ### Fixed
